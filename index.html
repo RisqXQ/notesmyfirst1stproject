@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport" />
+    <title>Notes App</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        rel="stylesheet" />
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#8d85ff",
+                        "background-light": "#f6f5f8",
+                        "background-dark": "#100f23",
+                        "surface-dark": "#191736",
+                        "surface-light": "#ffffff",
+                    },
+                    fontFamily: {
+                        "display": ["Manrope", "sans-serif"]
+                    },
+                    borderRadius: { "DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "2xl": "2rem", "full": "9999px" },
+                },
+            },
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+
+        .material-symbols-filled {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            font-family: 'Material Symbols Outlined';
+        }
+
+        body {
+            min-height: 100dvh;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .slide-up {
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+            }
+
+            to {
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body
+    class="bg-background-light dark:bg-background-dark font-display text-gray-900 dark:text-white min-h-screen relative overflow-x-hidden selection:bg-primary selection:text-white">
+
+    <!-- ==================== DASHBOARD SCREEN ==================== -->
+    <div id="dashboard-screen" class="screen active min-h-screen">
+        <!-- Top App Bar -->
+        <header
+            class="sticky top-0 z-40 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-md px-4 py-3 flex items-center justify-between border-b border-gray-200 dark:border-white/5">
+            <!-- Space placeholder for layout balance -->
+            <div class="flex items-center gap-2">
+                <h1 class="text-xl font-extrabold tracking-tight">My Notes</h1>
+                <span class="material-symbols-outlined text-green-400 text-sm" title="Saved locally">cloud_done</span>
+            </div>
+            <div class="flex items-center gap-1">
+                <button onclick="showScreen('search-screen')"
+                    class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-white/10 transition-colors">
+                    <span class="material-symbols-outlined text-2xl">search</span>
+                </button>
+                <button onclick="showScreen('settings-screen')"
+                    class="p-2 -mr-2 rounded-full hover:bg-gray-200 dark:hover:bg-white/10 transition-colors">
+                    <span class="material-symbols-outlined text-2xl">settings</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="pb-24 flex-1">
+            <!-- Pinned Section -->
+            <section id="pinned-section" class="pt-6 pb-2 hidden">
+                <div class="px-4 mb-3 flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Pinned</h2>
+                </div>
+                <div id="pinned-notes-container"
+                    class="flex overflow-x-auto no-scrollbar px-4 gap-4 pb-4 snap-x snap-mandatory">
+                    <!-- Pinned notes will be rendered here -->
+                </div>
+            </section>
+
+            <!-- Divider -->
+            <div id="pinned-divider" class="h-px bg-gray-200 dark:bg-white/5 mx-4 my-2 hidden"></div>
+
+            <!-- All Notes Header -->
+            <section
+                class="px-4 pt-4 pb-2 flex items-center justify-between sticky top-[65px] z-30 bg-background-light dark:bg-background-dark">
+                <h2 class="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">All Notes</h2>
+                <div class="flex bg-gray-200 dark:bg-white/5 rounded-lg p-0.5">
+                    <button id="grid-view-btn" onclick="setViewMode('grid')"
+                        class="p-1 rounded bg-white dark:bg-gray-700 shadow-sm text-primary">
+                        <span class="material-symbols-outlined text-xl block">grid_view</span>
+                    </button>
+                    <button id="list-view-btn" onclick="setViewMode('list')"
+                        class="p-1 rounded text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+                        <span class="material-symbols-outlined text-xl block">view_list</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Note Grid / List -->
+            <section id="notes-container" class="px-4 grid grid-cols-2 gap-3">
+                <!-- Notes will be rendered here -->
+            </section>
+
+            <!-- Empty State -->
+            <section id="empty-state" class="px-4 py-16 flex flex-col items-center justify-center hidden">
+                <div class="size-24 rounded-full bg-primary/10 flex items-center justify-center mb-6">
+                    <span class="material-symbols-outlined text-primary text-5xl">edit_note</span>
+                </div>
+                <h3 class="text-xl font-bold mb-2">No notes yet!</h3>
+                <p class="text-gray-500 dark:text-gray-400 text-center mb-6">Tap + to create your first note</p>
+                <button onclick="createNewNote()"
+                    class="px-6 py-3 bg-primary text-white rounded-xl font-semibold hover:bg-primary/90 transition-colors">
+                    + Create Note
+                </button>
+            </section>
+        </main>
+
+        <!-- FAB -->
+        <button onclick="createNewNote()"
+            class="fixed bottom-6 right-6 size-14 bg-primary text-white rounded-2xl shadow-lg shadow-primary/40 flex items-center justify-center hover:scale-105 active:scale-95 transition-all z-50">
+            <span class="material-symbols-outlined text-3xl">add</span>
+        </button>
+    </div>
+
+    <!-- ==================== NOTE EDITOR SCREEN ==================== -->
+    <div id="editor-screen" class="screen min-h-screen">
+        <div
+            class="relative w-full bg-background-light dark:bg-background-dark min-h-screen flex flex-col overflow-hidden">
+            <!-- Status Bar -->
+            <div class="h-6 w-full bg-background-light dark:bg-background-dark z-20 sticky top-0"></div>
+
+            <!-- Top Navigation Bar -->
+            <header
+                class="sticky top-6 z-20 flex items-center justify-between px-4 pb-2 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md transition-colors">
+                <button onclick="saveAndGoBack()"
+                    class="flex items-center justify-center w-10 h-10 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-slate-800 dark:text-white transition-all active:scale-95 group">
+                    <span
+                        class="material-symbols-outlined text-2xl group-hover:-translate-x-0.5 transition-transform">chevron_left</span>
+                </button>
+                <div class="flex items-center gap-1">
+                    <button onclick="shareNote()"
+                        class="flex items-center justify-center w-10 h-10 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-slate-800 dark:text-white transition-all active:scale-95">
+                        <span class="material-symbols-outlined text-xl">ios_share</span>
+                    </button>
+                    <button onclick="showQuickActions()"
+                        class="flex items-center justify-center w-10 h-10 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-slate-800 dark:text-white transition-all active:scale-95">
+                        <span class="material-symbols-outlined text-2xl">more_vert</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Main Editor Area -->
+            <main class="flex-1 flex flex-col px-6 pt-4 pb-36 overflow-y-auto no-scrollbar">
+                <div class="mb-5 group/title">
+                    <input id="note-title" oninput="autoSave()"
+                        class="w-full bg-transparent border-none p-0 text-[28px] font-extrabold text-slate-900 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-700 focus:ring-0 leading-tight transition-colors focus:outline-none"
+                        placeholder="Untitled Note" type="text" />
+                </div>
+                <div class="w-full h-px bg-slate-200 dark:bg-white/5 mb-6"></div>
+                <div id="note-content" contenteditable="true" oninput="autoSave(); updateFormatButtons();"
+                    class="flex-1 w-full bg-transparent border-none p-0 text-[17px] text-slate-600 dark:text-gray-300 focus:ring-0 leading-relaxed min-h-[50vh] focus:outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400 dark:empty:before:text-slate-600"
+                    data-placeholder="Start typing..."></div>
+                <div class="h-20"></div>
+            </main>
+
+            <!-- Bottom Floating Toolbar -->
+            <div class="absolute bottom-0 left-0 right-0 z-30">
+                <div
+                    class="h-12 w-full bg-gradient-to-b from-transparent to-background-light dark:to-background-dark pointer-events-none">
+                </div>
+                <div
+                    class="bg-surface-light dark:bg-surface-dark border-t border-slate-100 dark:border-white/5 pb-8 pt-4 rounded-t-3xl shadow-[0_-8px_30px_rgba(0,0,0,0.04)] dark:shadow-[0_-8px_30px_rgba(0,0,0,0.3)]">
+                    <div id="save-status" class="flex justify-center mb-4">
+                        <p
+                            class="text-[11px] font-semibold tracking-wide text-primary flex items-center gap-1.5 uppercase opacity-90 bg-primary/10 px-3 py-1 rounded-full">
+                            <span class="material-symbols-outlined text-[14px]">cloud_done</span>
+                            Auto-saved
+                        </p>
+                    </div>
+                    <div class="flex justify-between items-center px-6 max-w-sm mx-auto">
+                        <button onclick="showColorPicker()"
+                            class="relative group p-3 rounded-2xl text-slate-400 dark:text-slate-500 hover:text-primary hover:bg-primary/5 transition-all active:scale-95">
+                            <span class="material-symbols-outlined">palette</span>
+                            <span id="color-indicator"
+                                class="absolute right-3 top-3 w-2 h-2 bg-primary rounded-full border-2 border-surface-light dark:border-surface-dark"></span>
+                        </button>
+                        <div class="w-px h-6 bg-slate-200 dark:bg-white/10"></div>
+                        <button onclick="formatText('bold')" id="btn-bold"
+                            class="p-3 rounded-2xl text-slate-500 dark:text-slate-400 hover:text-primary hover:bg-primary/5 transition-all active:scale-95">
+                            <span class="material-symbols-outlined">format_bold</span>
+                        </button>
+                        <button onclick="formatText('italic')" id="btn-italic"
+                            class="p-3 rounded-2xl text-slate-500 dark:text-slate-400 hover:text-primary hover:bg-primary/5 transition-all active:scale-95">
+                            <span class="material-symbols-outlined">format_italic</span>
+                        </button>
+                        <div class="w-px h-6 bg-slate-200 dark:bg-white/10"></div>
+                        <button onclick="formatText('insertUnorderedList')" id="btn-bullet"
+                            class="p-3 rounded-2xl text-slate-500 dark:text-slate-400 hover:text-primary hover:bg-primary/5 transition-all active:scale-95">
+                            <span class="material-symbols-outlined">format_list_bulleted</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SEARCH SCREEN ==================== -->
+    <div id="search-screen" class="screen min-h-screen">
+        <div class="relative flex h-full min-h-screen w-full flex-col bg-background-light dark:bg-background-dark">
+            <!-- Search Header -->
+            <div
+                class="sticky top-0 z-20 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-md border-b border-gray-200 dark:border-white/5 pt-4 pb-2 px-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="showScreen('dashboard-screen')"
+                        class="flex items-center justify-center w-10 h-10 -ml-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors shrink-0 text-gray-800 dark:text-white">
+                        <span class="material-symbols-outlined text-[28px]">arrow_back</span>
+                    </button>
+                    <div class="relative flex-1 group">
+                        <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                            <span class="material-symbols-outlined text-gray-500 dark:text-[#918dce]">search</span>
+                        </div>
+                        <input id="search-input" oninput="performSearch()"
+                            class="block w-full p-3 pl-10 pr-10 text-sm md:text-base text-gray-900 border border-transparent rounded-xl bg-white dark:bg-[#23204b] dark:text-white placeholder-gray-500 dark:placeholder-[#918dce]/70 focus:ring-2 focus:ring-primary focus:border-transparent focus:outline-none shadow-sm transition-all"
+                            placeholder="Search notes..." type="text" />
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-2">
+                            <button onclick="clearSearch()"
+                                class="p-1 rounded-full text-gray-400 hover:text-gray-600 dark:text-[#918dce] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                                <span class="material-symbols-outlined text-[20px]">cancel</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable Content -->
+            <div class="flex-1 overflow-y-auto">
+                <!-- Filter By Color Section -->
+                <div class="pt-6 pb-6">
+                    <div class="px-5 pb-4">
+                        <h3 class="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400 uppercase">Filter
+                            by Color</h3>
+                    </div>
+                    <div id="color-filters" class="flex items-center gap-4 px-5 overflow-x-auto no-scrollbar pb-2">
+                        <!-- Color filters will be rendered here -->
+                    </div>
+                </div>
+
+                <!-- Search Results -->
+                <div class="pt-4 px-5">
+                    <div id="search-results-header" class="flex justify-between items-center mb-4 hidden">
+                        <h3 class="text-xs font-bold tracking-wider text-gray-500 dark:text-gray-400 uppercase">Results
+                        </h3>
+                    </div>
+                    <div id="search-results" class="flex flex-col gap-3 pb-10">
+                        <!-- Search results will be rendered here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SETTINGS SCREEN ==================== -->
+    <div id="settings-screen" class="screen min-h-screen">
+        <div
+            class="relative flex h-full min-h-screen w-full flex-col overflow-x-hidden bg-background-light dark:bg-background-dark">
+            <!-- Header -->
+            <header
+                class="sticky top-0 z-10 flex items-center justify-between px-4 py-3 bg-background-light/90 dark:bg-background-dark/90 backdrop-blur-md border-b border-gray-200 dark:border-white/5">
+                <button onclick="showScreen('dashboard-screen')"
+                    class="flex size-10 items-center justify-center rounded-full text-[#111418] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                    <span class="material-symbols-outlined text-[24px]">arrow_back</span>
+                </button>
+                <h1 class="text-lg font-bold leading-tight tracking-[-0.015em] flex-1 text-center pr-10">Settings</h1>
+            </header>
+
+            <!-- Main Content -->
+            <main class="flex-1 p-4 flex flex-col gap-6">
+                <!-- APPEARANCE -->
+                <section>
+                    <h3 class="text-[#637588] dark:text-[#9393a6] text-xs font-bold uppercase tracking-wider px-4 pb-2">
+                        Appearance</h3>
+                    <div
+                        class="overflow-hidden rounded-xl bg-surface-light dark:bg-surface-dark shadow-sm ring-1 ring-black/5 dark:ring-white/5">
+                        <!-- Dark Mode -->
+                        <div
+                            class="group flex items-center gap-4 p-4 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+                            <div
+                                class="flex items-center justify-center rounded-lg bg-[#f0f2f4] dark:bg-[#23204b] shrink-0 size-10 text-[#111418] dark:text-white">
+                                <span class="material-symbols-outlined text-[24px]">dark_mode</span>
+                            </div>
+                            <div class="flex-1 flex flex-col">
+                                <span class="text-base font-medium leading-normal">Dark Mode</span>
+                            </div>
+                            <div class="shrink-0">
+                                <label
+                                    class="relative flex h-[30px] w-[50px] cursor-pointer items-center rounded-full bg-gray-300 dark:bg-[#23204b] p-1 transition-colors has-[:checked]:bg-primary">
+                                    <input id="dark-mode-toggle" onchange="toggleDarkMode()" checked
+                                        class="peer sr-only" type="checkbox" />
+                                    <div
+                                        class="size-[22px] rounded-full bg-white shadow-sm transition-all peer-checked:translate-x-[20px]">
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="h-px w-full bg-gray-200 dark:bg-white/5 pl-[68px]"></div>
+                        <!-- Default View -->
+                        <div onclick="toggleDefaultView()"
+                            class="group flex items-center gap-4 p-4 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+                            <div
+                                class="flex items-center justify-center rounded-lg bg-[#f0f2f4] dark:bg-[#23204b] shrink-0 size-10 text-[#111418] dark:text-white">
+                                <span class="material-symbols-outlined text-[24px]">grid_view</span>
+                            </div>
+                            <div class="flex-1 flex flex-col">
+                                <span class="text-base font-medium leading-normal">Default View</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span id="default-view-label"
+                                    class="text-[#637588] dark:text-[#9ca3af] text-sm">Grid</span>
+                                <span
+                                    class="material-symbols-outlined text-[#637588] dark:text-[#6b7280] text-[20px]">chevron_right</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- DATA & BACKUP -->
+                <section>
+                    <h3 class="text-[#637588] dark:text-[#9393a6] text-xs font-bold uppercase tracking-wider px-4 pb-2">
+                        Data & Backup</h3>
+                    <div
+                        class="overflow-hidden rounded-xl bg-surface-light dark:bg-surface-dark shadow-sm ring-1 ring-black/5 dark:ring-white/5">
+                        <!-- Export -->
+                        <div onclick="exportData()"
+                            class="group flex items-center gap-4 p-4 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+                            <div
+                                class="flex items-center justify-center rounded-lg bg-[#f0f2f4] dark:bg-[#23204b] shrink-0 size-10 text-[#111418] dark:text-white">
+                                <span class="material-symbols-outlined text-[24px]">ios_share</span>
+                            </div>
+                            <div class="flex-1 flex flex-col">
+                                <span class="text-base font-medium leading-normal">Export Data</span>
+                            </div>
+                            <span
+                                class="material-symbols-outlined text-[#637588] dark:text-[#6b7280] text-[20px]">chevron_right</span>
+                        </div>
+                        <div class="h-px w-full bg-gray-200 dark:bg-white/5 pl-[68px]"></div>
+                        <!-- Import -->
+                        <div onclick="document.getElementById('import-file').click()"
+                            class="group flex items-center gap-4 p-4 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+                            <input type="file" id="import-file" accept=".json" onchange="importData(event)"
+                                class="hidden" />
+                            <div
+                                class="flex items-center justify-center rounded-lg bg-[#f0f2f4] dark:bg-[#23204b] shrink-0 size-10 text-[#111418] dark:text-white">
+                                <span class="material-symbols-outlined text-[24px]">download</span>
+                            </div>
+                            <div class="flex-1 flex flex-col">
+                                <span class="text-base font-medium leading-normal">Import Data</span>
+                            </div>
+                            <span
+                                class="material-symbols-outlined text-[#637588] dark:text-[#6b7280] text-[20px]">chevron_right</span>
+                        </div>
+                        <div class="h-px w-full bg-gray-200 dark:bg-white/5 pl-[68px]"></div>
+                        <!-- Delete All -->
+                        <div onclick="deleteAllNotes()"
+                            class="group flex items-center gap-4 p-4 cursor-pointer hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
+                            <div
+                                class="flex items-center justify-center rounded-lg bg-red-50 dark:bg-[#3b1c1c] shrink-0 size-10 text-red-600 dark:text-red-400">
+                                <span class="material-symbols-outlined text-[24px]">delete</span>
+                            </div>
+                            <div class="flex-1 flex flex-col">
+                                <span class="text-base font-medium leading-normal text-red-600 dark:text-red-400">Delete
+                                    All Notes</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ABOUT -->
+                <section>
+                    <h3 class="text-[#637588] dark:text-[#9393a6] text-xs font-bold uppercase tracking-wider px-4 pb-2">
+                        About</h3>
+                    <div
+                        class="overflow-hidden rounded-xl bg-surface-light dark:bg-surface-dark shadow-sm ring-1 ring-black/5 dark:ring-white/5">
+                        <div class="group flex items-center gap-4 p-4 cursor-default">
+                            <div
+                                class="flex items-center justify-center rounded-lg bg-[#f0f2f4] dark:bg-[#23204b] shrink-0 size-10 text-[#111418] dark:text-white">
+                                <span class="material-symbols-outlined text-[24px]">info</span>
+                            </div>
+                            <div class="flex-1 flex flex-col">
+                                <span class="text-base font-medium leading-normal">Version</span>
+                            </div>
+                            <div class="shrink-0">
+                                <p class="text-[#637588] dark:text-[#9ca3af] text-sm font-medium">v1.0.0</p>
+                            </div>
+                        </div>
+                        <div class="h-px w-full bg-gray-200 dark:bg-white/5 pl-[68px]"></div>
+                        <!-- Developer -->
+                        <div class="group flex items-center gap-4 p-4 cursor-default">
+                            <div
+                                class="flex items-center justify-center rounded-lg bg-[#f0f2f4] dark:bg-[#23204b] shrink-0 size-10 text-[#111418] dark:text-white">
+                                <span class="material-symbols-outlined text-[24px]">code</span>
+                            </div>
+                            <div class="flex-1 flex flex-col">
+                                <span class="text-base font-medium leading-normal">Developer</span>
+                            </div>
+                            <div class="shrink-0">
+                                <p class="text-primary text-sm font-bold">RisqiMA</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="h-8"></div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ==================== QUICK ACTIONS BOTTOM SHEET ==================== -->
+    <div id="quick-actions-sheet" class="fixed inset-0 z-[100] hidden">
+        <!-- Backdrop -->
+        <div onclick="hideQuickActions()"
+            class="absolute inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-[2px] transition-opacity duration-300">
+        </div>
+
+        <!-- Bottom Sheet -->
+        <div class="absolute inset-x-0 bottom-0 flex flex-col justify-end slide-up">
+            <div
+                class="w-full bg-white dark:bg-[#1E1E22] rounded-t-3xl shadow-[0_-8px_30px_rgba(0,0,0,0.12)] dark:shadow-black/50 border-t border-white/20 dark:border-white/5 pb-8">
+                <!-- Drag Handle -->
+                <div class="w-full flex justify-center pt-3 pb-2">
+                    <div class="h-1.5 w-12 rounded-full bg-slate-200 dark:bg-slate-600"></div>
+                </div>
+
+                <!-- Header -->
+                <div class="px-6 py-2">
+                    <h2 id="sheet-note-title" class="text-xl font-bold text-slate-900 dark:text-white">Note Title</h2>
+                    <p id="sheet-note-date" class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">Last
+                        edited</p>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex flex-col mt-2 px-3 space-y-1">
+                    <!-- Pin -->
+                    <button onclick="togglePin()"
+                        class="group w-full flex items-center justify-between p-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-white/5 active:scale-[0.99] transition-all duration-200">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 dark:bg-[#2e2b4d] text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-200">
+                                <span class="material-symbols-outlined" style="font-size: 20px;">push_pin</span>
+                            </div>
+                            <span id="pin-action-text"
+                                class="text-base font-semibold text-slate-700 dark:text-slate-100">Pin to Top</span>
+                        </div>
+                    </button>
+
+                    <!-- Change Color -->
+                    <button onclick="showColorPicker()"
+                        class="group w-full flex items-center justify-between p-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-white/5 active:scale-[0.99] transition-all duration-200">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 dark:bg-[#2e2b4d] text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-200">
+                                <span class="material-symbols-outlined" style="font-size: 20px;">palette</span>
+                            </div>
+                            <span class="text-base font-semibold text-slate-700 dark:text-slate-100">Change Color</span>
+                        </div>
+                        <span class="material-symbols-outlined text-slate-400"
+                            style="font-size: 20px;">chevron_right</span>
+                    </button>
+
+                    <!-- Share -->
+                    <button onclick="shareNote()"
+                        class="group w-full flex items-center justify-between p-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-white/5 active:scale-[0.99] transition-all duration-200">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 dark:bg-[#2e2b4d] text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-200">
+                                <span class="material-symbols-outlined" style="font-size: 20px;">ios_share</span>
+                            </div>
+                            <span class="text-base font-semibold text-slate-700 dark:text-slate-100">Share Note</span>
+                        </div>
+                        <span class="material-symbols-outlined text-slate-400"
+                            style="font-size: 20px;">chevron_right</span>
+                    </button>
+
+                    <!-- Duplicate -->
+                    <button onclick="duplicateNote()"
+                        class="group w-full flex items-center justify-between p-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-white/5 active:scale-[0.99] transition-all duration-200">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 dark:bg-[#2e2b4d] text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-200">
+                                <span class="material-symbols-outlined" style="font-size: 20px;">content_copy</span>
+                            </div>
+                            <span class="text-base font-semibold text-slate-700 dark:text-slate-100">Duplicate</span>
+                        </div>
+                        <span class="material-symbols-outlined text-slate-400"
+                            style="font-size: 20px;">chevron_right</span>
+                    </button>
+
+                    <!-- Divider -->
+                    <div class="py-1 px-3">
+                        <div class="h-px w-full bg-slate-100 dark:bg-white/5"></div>
+                    </div>
+
+                    <!-- Delete -->
+                    <button onclick="deleteCurrentNote()"
+                        class="group w-full flex items-center justify-between p-3 rounded-2xl hover:bg-red-50 dark:hover:bg-red-500/10 active:scale-[0.99] transition-all duration-200">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="flex h-10 w-10 items-center justify-center rounded-full bg-red-50 dark:bg-red-500/10 text-red-500 dark:text-red-400 group-hover:bg-red-500 group-hover:text-white transition-colors duration-200">
+                                <span class="material-symbols-outlined" style="font-size: 20px;">delete</span>
+                            </div>
+                            <span
+                                class="text-base font-semibold text-red-500 dark:text-red-400 group-hover:text-red-600 dark:group-hover:text-red-300">Delete
+                                Note</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== COLOR PICKER MODAL ==================== -->
+    <div id="color-picker-modal" class="fixed inset-0 z-[110] hidden flex items-center justify-center p-4">
+        <div onclick="hideColorPicker()" class="absolute inset-0 bg-black/40 dark:bg-black/60"></div>
+        <div class="relative bg-white dark:bg-[#1E1E22] rounded-2xl p-6 shadow-xl max-w-sm w-full fade-in">
+            <h3 class="text-lg font-bold mb-4 text-center">Choose Color</h3>
+            <div id="color-picker-options" class="grid grid-cols-4 gap-4 justify-items-center">
+                <!-- Colors will be rendered here -->
+            </div>
+            <button onclick="hideColorPicker()"
+                class="mt-6 w-full py-3 bg-gray-100 dark:bg-white/10 rounded-xl font-semibold hover:bg-gray-200 dark:hover:bg-white/20 transition-colors">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast"
+        class="fixed bottom-24 left-1/2 -translate-x-1/2 z-[200] px-6 py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-xl font-medium shadow-lg opacity-0 pointer-events-none transition-all duration-300">
+        <span id="toast-message">Saved!</span>
+    </div>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+        // ===== Data Store =====
+        const STORAGE_KEY = 'notes_app_data';
+        const SETTINGS_KEY = 'notes_app_settings';
+
+        let notes = [];
+        let currentNoteId = null;
+        let autoSaveTimeout = null;
+        let searchColorFilter = null;
+
+        const NOTE_COLORS = [
+            { name: 'Default', light: '#ffffff', dark: '#191736', class: 'bg-white dark:bg-surface-dark' },
+            { name: 'Red', light: '#FFAB91', dark: '#BF5F41', class: 'bg-red-200 dark:bg-red-900/50' },
+            { name: 'Orange', light: '#FFCC80', dark: '#E65100', class: 'bg-orange-200 dark:bg-orange-900/50' },
+            { name: 'Yellow', light: '#FFF59D', dark: '#C4B037', class: 'bg-yellow-200 dark:bg-yellow-900/50' },
+            { name: 'Green', light: '#B2DFDB', dark: '#4F8A85', class: 'bg-green-200 dark:bg-green-900/50' },
+            { name: 'Blue', light: '#81D4FA', dark: '#2980B9', class: 'bg-blue-200 dark:bg-blue-900/50' },
+            { name: 'Purple', light: '#D1C4E9', dark: '#7E57C2', class: 'bg-purple-200 dark:bg-purple-900/50' },
+        ];
+
+        let settings = {
+            darkMode: true,
+            viewMode: 'grid'
+        };
+
+        // ===== Initialize =====
+        function init() {
+            loadSettings();
+            loadNotes();
+            renderDashboard();
+            renderColorFilters();
+            applySettings();
+        }
+
+        // ===== Storage Functions =====
+        function loadNotes() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            notes = stored ? JSON.parse(stored) : [];
+        }
+
+        function saveNotes() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+        }
+
+        function loadSettings() {
+            const stored = localStorage.getItem(SETTINGS_KEY);
+            if (stored) {
+                settings = JSON.parse(stored);
+            }
+        }
+
+        function saveSettings() {
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        }
+
+        function applySettings() {
+            // Dark mode
+            if (settings.darkMode) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+            document.getElementById('dark-mode-toggle').checked = settings.darkMode;
+
+            // View mode
+            setViewMode(settings.viewMode, false);
+            document.getElementById('default-view-label').textContent = settings.viewMode === 'grid' ? 'Grid' : 'List';
+        }
+
+        // ===== Navigation =====
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+
+            if (screenId === 'dashboard-screen') {
+                renderDashboard();
+            } else if (screenId === 'search-screen') {
+                document.getElementById('search-input').focus();
+                performSearch();
+            }
+        }
+
+        // ===== Note CRUD =====
+        function createNewNote() {
+            const newNote = {
+                id: Date.now(),
+                title: '',
+                content: '',
+                color: 0,
+                pinned: false,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+            notes.unshift(newNote);
+            saveNotes();
+            openNote(newNote.id);
+        }
+
+        function openNote(noteId) {
+            currentNoteId = noteId;
+            const note = notes.find(n => n.id === noteId);
+            if (!note) return;
+
+            document.getElementById('note-title').value = note.title;
+            document.getElementById('note-content').innerHTML = note.content;
+            updateColorIndicator(note.color);
+
+            showScreen('editor-screen');
+            document.getElementById('note-title').focus();
+        }
+
+        function autoSave() {
+            clearTimeout(autoSaveTimeout);
+            document.getElementById('save-status').innerHTML = `
+                <p class="text-[11px] font-semibold tracking-wide text-gray-400 flex items-center gap-1.5 uppercase opacity-90 bg-gray-100 dark:bg-white/5 px-3 py-1 rounded-full">
+                    <span class="material-symbols-outlined text-[14px]">sync</span> 
+                    Saving...
+                </p>
+            `;
+
+            autoSaveTimeout = setTimeout(() => {
+                saveCurrentNote();
+                document.getElementById('save-status').innerHTML = `
+                    <p class="text-[11px] font-semibold tracking-wide text-primary flex items-center gap-1.5 uppercase opacity-90 bg-primary/10 px-3 py-1 rounded-full">
+                        <span class="material-symbols-outlined text-[14px]">cloud_done</span> 
+                        Auto-saved
+                    </p>
+                `;
+            }, 500);
+        }
+
+        function saveCurrentNote() {
+            if (!currentNoteId) return;
+            const note = notes.find(n => n.id === currentNoteId);
+            if (!note) return;
+
+            note.title = document.getElementById('note-title').value;
+            note.content = document.getElementById('note-content').innerHTML;
+            note.updatedAt = new Date().toISOString();
+            saveNotes();
+        }
+
+        function saveAndGoBack() {
+            saveCurrentNote();
+            currentNoteId = null;
+            showScreen('dashboard-screen');
+        }
+
+        function deleteNote(noteId) {
+            notes = notes.filter(n => n.id !== noteId);
+            saveNotes();
+            showToast('Note deleted');
+        }
+
+        function deleteCurrentNote() {
+            if (!currentNoteId) return;
+            if (confirm('Are you sure you want to delete this note?')) {
+                deleteNote(currentNoteId);
+                hideQuickActions();
+                currentNoteId = null;
+                showScreen('dashboard-screen');
+            }
+        }
+
+        function duplicateNote() {
+            if (!currentNoteId) return;
+            const note = notes.find(n => n.id === currentNoteId);
+            if (!note) return;
+
+            const newNote = {
+                ...note,
+                id: Date.now(),
+                title: note.title + ' (Copy)',
+                pinned: false,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+            notes.unshift(newNote);
+            saveNotes();
+            hideQuickActions();
+            showToast('Note duplicated');
+            openNote(newNote.id);
+        }
+
+        function togglePin() {
+            if (!currentNoteId) return;
+            const note = notes.find(n => n.id === currentNoteId);
+            if (!note) return;
+
+            note.pinned = !note.pinned;
+            saveNotes();
+            hideQuickActions();
+            showToast(note.pinned ? 'Note pinned' : 'Note unpinned');
+        }
+
+        function setNoteColor(colorIndex) {
+            if (!currentNoteId) return;
+            const note = notes.find(n => n.id === currentNoteId);
+            if (!note) return;
+
+            note.color = colorIndex;
+            saveNotes();
+            updateColorIndicator(colorIndex);
+            hideColorPicker();
+            showToast('Color changed');
+        }
+
+        function updateColorIndicator(colorIndex) {
+            const color = NOTE_COLORS[colorIndex];
+            const indicator = document.getElementById('color-indicator');
+            if (indicator) {
+                indicator.style.backgroundColor = settings.darkMode ? color.dark : color.light;
+            }
+        }
+
+        // ===== Text Formatting =====
+        function formatText(type) {
+            const editor = document.getElementById('note-content');
+            editor.focus();
+
+            // Use execCommand for rich text formatting
+            document.execCommand(type, false, null);
+
+            // Update button states
+            updateFormatButtons();
+
+            // Show feedback
+            const messages = {
+                'bold': 'Bold toggled',
+                'italic': 'Italic toggled',
+                'insertUnorderedList': 'List toggled'
+            };
+            showToast(messages[type] || 'Format applied');
+
+            autoSave();
+        }
+
+        // Update format button active states
+        function updateFormatButtons() {
+            const btnBold = document.getElementById('btn-bold');
+            const btnItalic = document.getElementById('btn-italic');
+            const btnBullet = document.getElementById('btn-bullet');
+
+            const activeClass = 'bg-primary text-white shadow-lg shadow-primary/30';
+            const inactiveClass = 'text-slate-500 dark:text-slate-400 hover:text-primary hover:bg-primary/5';
+
+            // Check if bold is active
+            if (document.queryCommandState('bold')) {
+                btnBold.className = `p-3 rounded-2xl ${activeClass} transition-all active:scale-95`;
+            } else {
+                btnBold.className = `p-3 rounded-2xl ${inactiveClass} transition-all active:scale-95`;
+            }
+
+            // Check if italic is active
+            if (document.queryCommandState('italic')) {
+                btnItalic.className = `p-3 rounded-2xl ${activeClass} transition-all active:scale-95`;
+            } else {
+                btnItalic.className = `p-3 rounded-2xl ${inactiveClass} transition-all active:scale-95`;
+            }
+
+            // Check if list is active
+            if (document.queryCommandState('insertUnorderedList')) {
+                btnBullet.className = `p-3 rounded-2xl ${activeClass} transition-all active:scale-95`;
+            } else {
+                btnBullet.className = `p-3 rounded-2xl ${inactiveClass} transition-all active:scale-95`;
+            }
+        }
+
+        // Listen for selection changes to update button states
+        document.addEventListener('selectionchange', function () {
+            const editor = document.getElementById('note-content');
+            if (document.activeElement === editor) {
+                updateFormatButtons();
+            }
+        });
+
+        // ===== Rendering =====
+        function renderDashboard() {
+            const pinnedNotes = notes.filter(n => n.pinned);
+            const unpinnedNotes = notes.filter(n => !n.pinned);
+
+            // Pinned section
+            const pinnedSection = document.getElementById('pinned-section');
+            const pinnedDivider = document.getElementById('pinned-divider');
+            const pinnedContainer = document.getElementById('pinned-notes-container');
+
+            if (pinnedNotes.length > 0) {
+                pinnedSection.classList.remove('hidden');
+                pinnedDivider.classList.remove('hidden');
+                pinnedContainer.innerHTML = pinnedNotes.map(note => renderPinnedCard(note)).join('');
+            } else {
+                pinnedSection.classList.add('hidden');
+                pinnedDivider.classList.add('hidden');
+            }
+
+            // All notes
+            const notesContainer = document.getElementById('notes-container');
+            const emptyState = document.getElementById('empty-state');
+
+            if (notes.length === 0) {
+                notesContainer.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+            } else {
+                notesContainer.classList.remove('hidden');
+                emptyState.classList.add('hidden');
+                notesContainer.innerHTML = unpinnedNotes.map(note => renderNoteCard(note)).join('');
+            }
+        }
+
+        function renderPinnedCard(note) {
+            const color = NOTE_COLORS[note.color || 0];
+            const plainText = stripHtml(note.content);
+            const preview = plainText.substring(0, 80) + (plainText.length > 80 ? '...' : '');
+            const timeAgo = getTimeAgo(note.updatedAt);
+
+            return `
+                <div onclick="openNote(${note.id})" class="snap-center shrink-0 w-[280px] ${color.class} p-4 rounded-2xl shadow-sm border border-gray-100 dark:border-white/5 flex flex-col gap-3 relative overflow-hidden cursor-pointer hover:scale-[1.02] transition-transform">
+                    <div class="absolute top-0 right-0 p-3">
+                        <span class="material-symbols-filled text-primary text-xl">keep</span>
+                    </div>
+                    <h3 class="font-bold text-lg leading-tight pr-6">${note.title || 'Untitled Note'}</h3>
+                    <p class="text-gray-500 dark:text-gray-400 text-sm line-clamp-2">${preview || 'No content'}</p>
+                    <div class="text-xs text-gray-400 font-medium mt-1">Edited ${timeAgo}</div>
+                </div>
+            `;
+        }
+
+        function renderNoteCard(note) {
+            const color = NOTE_COLORS[note.color || 0];
+            const plainText = stripHtml(note.content);
+            const preview = plainText.substring(0, 100) + (plainText.length > 100 ? '...' : '');
+            const dateStr = formatDate(note.updatedAt);
+
+            return `
+                <div onclick="openNote(${note.id})" class="${color.class} p-4 rounded-xl border border-gray-100 dark:border-white/5 flex flex-col gap-2 cursor-pointer hover:scale-[1.02] transition-transform">
+                    <h3 class="font-bold text-base leading-snug">${note.title || 'Untitled Note'}</h3>
+                    <p class="text-gray-500 dark:text-gray-400 text-xs leading-relaxed line-clamp-4">${preview || 'No content'}</p>
+                    <span class="text-[10px] text-gray-400 mt-2">${dateStr}</span>
+                </div>
+            `;
+        }
+
+        // Helper to strip HTML tags for preview
+        function stripHtml(html) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html || '';
+            return tmp.textContent || tmp.innerText || '';
+        }
+
+        // ===== Search =====
+        function renderColorFilters() {
+            const container = document.getElementById('color-filters');
+            container.innerHTML = `
+                <button onclick="setSearchColorFilter(null)" class="group flex flex-col items-center gap-1 min-w-[3rem]">
+                    <div class="w-12 h-12 rounded-full bg-white dark:bg-[#23204b] border-2 ${searchColorFilter === null ? 'border-primary ring-2 ring-primary ring-offset-2 ring-offset-background-light dark:ring-offset-background-dark' : 'border-gray-200 dark:border-white/10'} flex items-center justify-center hover:border-primary/50 transition-all">
+                        <span class="material-symbols-outlined text-gray-400 dark:text-gray-400 text-[24px]">format_color_reset</span>
+                    </div>
+                    <span class="text-[10px] font-medium ${searchColorFilter === null ? 'text-primary font-bold' : 'text-gray-500 dark:text-gray-400'}">All</span>
+                </button>
+                ${NOTE_COLORS.slice(1).map((color, index) => `
+                    <button onclick="setSearchColorFilter(${index + 1})" class="group flex flex-col items-center gap-1 min-w-[3rem]">
+                        <div class="w-12 h-12 rounded-full border-2 ${searchColorFilter === index + 1 ? 'ring-2 ring-primary ring-offset-2 ring-offset-background-light dark:ring-offset-background-dark scale-105' : 'border-transparent hover:scale-110'} transition-all flex items-center justify-center" style="background-color: ${settings.darkMode ? color.dark : color.light}">
+                            ${searchColorFilter === index + 1 ? '<span class="material-symbols-outlined text-white text-[20px]">check</span>' : ''}
+                        </div>
+                        <span class="text-[10px] font-medium ${searchColorFilter === index + 1 ? 'text-primary font-bold' : 'text-gray-500 dark:text-gray-400'}">${color.name}</span>
+                    </button>
+                `).join('')}
+            `;
+        }
+
+        function setSearchColorFilter(colorIndex) {
+            searchColorFilter = colorIndex;
+            renderColorFilters();
+            performSearch();
+        }
+
+        function performSearch() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const resultsContainer = document.getElementById('search-results');
+            const headerEl = document.getElementById('search-results-header');
+
+            let filtered = notes;
+
+            // Filter by color
+            if (searchColorFilter !== null) {
+                filtered = filtered.filter(n => n.color === searchColorFilter);
+            }
+
+            // Filter by search query
+            if (query) {
+                filtered = filtered.filter(n =>
+                    (n.title && n.title.toLowerCase().includes(query)) ||
+                    (n.content && n.content.toLowerCase().includes(query))
+                );
+            }
+
+            if (filtered.length === 0) {
+                headerEl.classList.add('hidden');
+                resultsContainer.innerHTML = `
+                    <div class="text-center py-12 text-gray-500 dark:text-gray-400">
+                        <span class="material-symbols-outlined text-4xl mb-3 block">search_off</span>
+                        <p>No notes found</p>
+                    </div>
+                `;
+            } else {
+                headerEl.classList.remove('hidden');
+                headerEl.querySelector('h3').textContent = `Found ${filtered.length} Result${filtered.length > 1 ? 's' : ''}`;
+                resultsContainer.innerHTML = filtered.map(note => {
+                    const color = NOTE_COLORS[note.color || 0];
+                    const borderColor = ['border-gray-200', 'border-red-400', 'border-orange-400', 'border-yellow-400', 'border-green-400', 'border-blue-400', 'border-purple-400'][note.color || 0];
+                    const timeAgo = getTimeAgo(note.updatedAt);
+
+                    // Highlight search term
+                    let title = note.title || 'Untitled Note';
+                    let content = note.content.substring(0, 150);
+                    if (query) {
+                        const regex = new RegExp(`(${query})`, 'gi');
+                        title = title.replace(regex, '<span class="text-primary font-bold bg-primary/10 rounded px-1">$1</span>');
+                        content = content.replace(regex, '<span class="text-primary font-bold bg-primary/10 rounded px-1">$1</span>');
+                    }
+
+                    return `
+                        <div onclick="openNote(${note.id})" class="group relative flex flex-col gap-2 rounded-xl bg-white dark:bg-[#23204b] p-4 border-l-4 ${borderColor} dark:${borderColor} active:scale-[0.99] transition-transform cursor-pointer">
+                            <div class="flex justify-between items-start">
+                                <h4 class="text-base font-bold text-gray-900 dark:text-white leading-tight">${title}</h4>
+                                <span class="text-[10px] font-medium text-gray-400 dark:text-gray-500">${timeAgo}</span>
+                            </div>
+                            <p class="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">${content || 'No content'}</p>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            performSearch();
+        }
+
+        // ===== Quick Actions =====
+        function showQuickActions() {
+            if (!currentNoteId) return;
+            const note = notes.find(n => n.id === currentNoteId);
+            if (!note) return;
+
+            document.getElementById('sheet-note-title').textContent = note.title || 'Untitled Note';
+            document.getElementById('sheet-note-date').textContent = 'Last edited ' + getTimeAgo(note.updatedAt);
+            document.getElementById('pin-action-text').textContent = note.pinned ? 'Unpin' : 'Pin to Top';
+
+            document.getElementById('quick-actions-sheet').classList.remove('hidden');
+        }
+
+        function hideQuickActions() {
+            document.getElementById('quick-actions-sheet').classList.add('hidden');
+        }
+
+        // ===== Color Picker =====
+        function showColorPicker() {
+            const container = document.getElementById('color-picker-options');
+            container.innerHTML = NOTE_COLORS.map((color, index) => `
+                <button onclick="setNoteColor(${index})" class="flex flex-col items-center gap-2 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">
+                    <div class="w-12 h-12 rounded-full border-2 border-gray-200 dark:border-white/20 shadow-sm" style="background-color: ${settings.darkMode ? color.dark : color.light}"></div>
+                    <span class="text-xs font-medium">${color.name}</span>
+                </button>
+            `).join('');
+
+            hideQuickActions();
+            document.getElementById('color-picker-modal').classList.remove('hidden');
+        }
+
+        function hideColorPicker() {
+            document.getElementById('color-picker-modal').classList.add('hidden');
+        }
+
+        // ===== Settings =====
+        function toggleDarkMode() {
+            settings.darkMode = document.getElementById('dark-mode-toggle').checked;
+            saveSettings();
+            applySettings();
+            renderColorFilters();
+        }
+
+        function toggleDefaultView() {
+            settings.viewMode = settings.viewMode === 'grid' ? 'list' : 'grid';
+            saveSettings();
+            applySettings();
+        }
+
+        function setViewMode(mode, save = true) {
+            settings.viewMode = mode;
+            const container = document.getElementById('notes-container');
+            const gridBtn = document.getElementById('grid-view-btn');
+            const listBtn = document.getElementById('list-view-btn');
+
+            if (mode === 'grid') {
+                container.className = 'px-4 grid grid-cols-2 gap-3';
+                gridBtn.className = 'p-1 rounded bg-white dark:bg-gray-700 shadow-sm text-primary';
+                listBtn.className = 'p-1 rounded text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white';
+            } else {
+                container.className = 'px-4 grid grid-cols-1 gap-3';
+                listBtn.className = 'p-1 rounded bg-white dark:bg-gray-700 shadow-sm text-primary';
+                gridBtn.className = 'p-1 rounded text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white';
+            }
+
+            if (save) {
+                saveSettings();
+                document.getElementById('default-view-label').textContent = mode === 'grid' ? 'Grid' : 'List';
+            }
+        }
+
+        function exportData() {
+            const data = JSON.stringify(notes, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `notes_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Data exported successfully');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        notes = [...imported, ...notes];
+                        saveNotes();
+                        renderDashboard();
+                        showToast(`Imported ${imported.length} notes`);
+                    }
+                } catch (err) {
+                    showToast('Invalid file format');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function deleteAllNotes() {
+            if (confirm('Are you sure you want to delete ALL notes? This cannot be undone.')) {
+                notes = [];
+                saveNotes();
+                renderDashboard();
+                showToast('All notes deleted');
+            }
+        }
+
+        function shareNote() {
+            if (!currentNoteId) return;
+            const note = notes.find(n => n.id === currentNoteId);
+            if (!note) return;
+
+            const text = `${note.title}\n\n${note.content}`;
+
+            if (navigator.share) {
+                navigator.share({
+                    title: note.title || 'Note',
+                    text: text
+                });
+            } else {
+                navigator.clipboard.writeText(text);
+                showToast('Copied to clipboard');
+            }
+            hideQuickActions();
+        }
+
+        // ===== Helpers =====
+        function getTimeAgo(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+
+            if (diffMins < 1) return 'just now';
+            if (diffMins < 60) return `${diffMins}m ago`;
+            if (diffHours < 24) return `${diffHours}h ago`;
+            if (diffDays < 7) return `${diffDays}d ago`;
+            return formatDate(dateString);
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none');
+                toast.classList.remove('opacity-100');
+            }, 2000);
+        }
+
+        // Initialize app
+        init();
+    </script>
+</body>
+
+</html>
